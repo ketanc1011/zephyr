@@ -50,6 +50,11 @@ Libraries / Subsystems
     :kconfig:option:`CONFIG_EXTRA_EXCEPTION_INFO` is enabled. The gdbstub
     coredump decoder was updated accordingly.
 
+  * xtensa: Thread-local storage can now be used on cores without a THREADPTR
+    register, such as sample_controller32, by enabling
+    :kconfig:option:`CONFIG_XTENSA_EMULATED_TLS`. Userspace is not supported in
+    this mode.
+
 * Bluetooth
 
   * Added a HID Service server (:kconfig:option:`CONFIG_BT_HIDS`), the service
@@ -59,6 +64,9 @@ Libraries / Subsystems
   * PACS exposes the audio locations through :c:func:`bt_pacs_get_location` and
     reports changes to a registered :c:struct:`bt_pacs_cb`.
   * :c:func:`bt_l2cap_server_unregister` removes a registered L2CAP server.
+  * :c:member:`bt_gatt_cb.execute_write_ended` tells the application how an Execute
+    Write Request ended: whether the client's prepared values were written, cancelled,
+    or discarded after a write failed.
   * The ``bt_mcp_media_control_server_`` API controls the local media player and
     replaces the removed ``media_proxy_`` API, see the :ref:`migration guide
     <migration_4.6>`.
@@ -73,24 +81,62 @@ Libraries / Subsystems
   * Added a PSA Protected Storage backend, enabled with
     :kconfig:option:`CONFIG_FIDO2_STORAGE_PSA_PROTECTED_STORAGE`.
 
+* I2S
+
+  * Added :c:func:`i2s_get_state`, which reports the current state of an I2S stream.
+    Drivers that do not implement it return :c:enumerator:`I2S_STATE_UNKNOWN`.
+
 * I3C
 
   * The requested tCAS (clock after START) is configurable through
     :c:member:`i3c_config_controller.tcas_ps` and the ``tcas-ps`` controller
     Devicetree property.
 
+* Libc
+
+  * ``zephyr_write_stdout()`` no longer converts LF to CRLF. Backends that
+    convert on their own, such as the UART and EFI consoles, now receive a
+    single LF and emit one CRLF. With Newlib, ARCMWDT and the Picolibc POSIX
+    ``write()`` path the duplicated carriage return (CR CR LF) is gone;
+    Picolibc's ``printf()`` output is unchanged.
+
+  * ``printf()`` output to backends that pass bytes through, such as RTT, RAM
+    console, semihosting, the IPM console sender, WCH SDI, whisper and the
+    Bluetooth monitor, is now LF-only, matching ``printk()``.
+
 * LoRaWAN
 
-  * The native backend now supports the AS923 region
-    (:kconfig:option:`CONFIG_LORAWAN_REGION_AS923`).
+  * The native backend now supports the KR920, AS923 and US915 regions
+    (:kconfig:option:`CONFIG_LORAWAN_REGION_KR920`,
+    :kconfig:option:`CONFIG_LORAWAN_REGION_AS923`,
+    :kconfig:option:`CONFIG_LORAWAN_REGION_US915`).
+  * The LoRaWAN services restore the device class that was in use before a
+    multicast class C session started, instead of always reverting to class A.
+    The current class can be read with :c:func:`lorawan_get_class`.
+
+* MCUmgr
+
+  * The UDP SMP transport can require a client certificate on its DTLS connections
+    (:kconfig:option:`CONFIG_MCUMGR_TRANSPORT_UDP_DTLS_CLIENT_AUTH`), so that only clients
+    signed by the CA the application provides can send SMP commands.
 
 * Mbed TLS
 
   * :kconfig:option:`CONFIG_MBEDTLS_SSL_CLI_C`
   * :kconfig:option:`CONFIG_MBEDTLS_SSL_SRV_C`
 
+  * Mbed TLS was updated to version 4.1.2. Release notes (including security fixes) can be found
+    `here <https://github.com/Mbed-TLS/mbedtls/releases/tag/mbedtls-4.1.2>`_.
+
+  * TF-PSA-Crypto was updated to version 1.1.2. Release notes (including security fixes) can be
+    found `here <https://github.com/Mbed-TLS/TF-PSA-Crypto/releases/tag/tf-psa-crypto-1.1.2>`_.
+
 * Networking
 
+  * ARP: the number of packets queued for an unresolved neighbour is now bounded by
+    :kconfig:option:`CONFIG_NET_ARP_PENDING_MAX` (default 3). When the queue is full,
+    the oldest queued packet is dropped, so an unreachable neighbour can no longer
+    exhaust the global TX net_pkt pool.
   * :kconfig:option:`CONFIG_NET_DHCPV6_START_ON_RA` starts the DHCPv6 client
     automatically from the M and O flags of received Router Advertisements, in
     stateful mode with the M flag and in stateless mode (Information-request
@@ -103,6 +149,11 @@ Libraries / Subsystems
   * HTTP server: HTTPS services no longer run the TLS handshake inside ``accept()``. A client that
     opens a connection and then stalls its handshake used to stop the whole server, HTTP services
     included, for up to :kconfig:option:`CONFIG_NET_SOCKETS_TLS_CONNECT_TIMEOUT` per connection.
+  * The native network stack runs its protocol timers and deferred work on a dedicated work queue
+    instead of the system work queue, so that a slow system work queue item no longer delays DHCP,
+    Neighbor Discovery, address conflict detection or DNS timeouts, and the stack no longer holds
+    up other system work queue users. See :kconfig:option:`CONFIG_NET_DEDICATED_WORKQUEUE` and the
+    :ref:`migration guide <migration_4.6>`.
   * The connection manager tracks name resolution readiness, see
     :ref:`conn_mgr_monitoring_dns`: :c:macro:`NET_EVENT_L4_DNS_READY`,
     :c:macro:`NET_EVENT_L4_DNS_LOST` and :c:func:`conn_mgr_dns_is_ready`.
@@ -121,7 +172,16 @@ Libraries / Subsystems
     preference of IPv4, see the :ref:`migration guide <migration_4.6>`.
   * Added the :ref:`STUN <stun_interface>` library, a codec for the messages of
     :rfc:`8489` with the attributes of ICE (:rfc:`8445`): parsing, building,
-    MESSAGE-INTEGRITY, FINGERPRINT and the address attributes.
+    MESSAGE-INTEGRITY, FINGERPRINT and the address attributes. A device finds out
+    its public address with the Binding transaction, the blocking socket client
+    or the ``net stun`` shell commands.
+
+  * OCPP: the charge point can authenticate to the central system with HTTP Basic
+    authentication (:kconfig:option:`CONFIG_OCPP_BASIC_AUTH`), with the credentials set in the
+    new :c:struct:`ocpp_basic_auth` member of :c:struct:`ocpp_cs_info`. This is the charge
+    point authentication of the security profiles 1 and 2 of the OCPP 1.6 security
+    whitepaper. Their ``AuthorizationKey`` configuration key is not implemented, see
+    :ref:`ocpp_basic_auth`.
 
   * Ethernet bridge
 
@@ -145,9 +205,38 @@ Libraries / Subsystems
       :c:enumerator:`ETHERNET_HW_STP_PORT_STATE` capability and takes the port state and FDB
       flushes from the protocol.
 
+  * The ``local_in`` packet filter rules can match UDP and TCP packets by source or destination
+    port with :c:macro:`NPF_UDP_SRC_PORT_MATCH`, :c:macro:`NPF_UDP_DST_PORT_MATCH`,
+    :c:macro:`NPF_TCP_SRC_PORT_MATCH` and :c:macro:`NPF_TCP_DST_PORT_MATCH`, and TCP segments by
+    the flags of their header with :c:macro:`NPF_TCP_FLAGS_MATCH`, see
+    :ref:`net_pkt_filter_interface`. A rule list can thus, for example, drop the TCP connection
+    requests to all but some ports.
+
   * TCP can scale its window (RFC 7323) when :kconfig:option:`CONFIG_NET_TCP_WINDOW_SCALE` is
     enabled, so a connection can use send and receive windows above 64 KB. The window size
     options, ``SO_RCVBUF`` and ``SO_SNDBUF`` then accept values up to 65535 << 14.
+  * TCP derives the retransmission timeout (RTO) of each connection from its measured round
+    trip time (:rfc:`6298`). :kconfig:option:`CONFIG_NET_TCP_INIT_RETRANSMISSION_TIMEOUT` is
+    only used until the first measurement, so a path slower than that value, for example with
+    large windows or Wi-Fi power save, no longer causes spurious retransmissions of the whole
+    window. The RTO is kept between :kconfig:option:`CONFIG_NET_TCP_MIN_RTO` and
+    :kconfig:option:`CONFIG_NET_TCP_MAX_RTO`. The retransmissions, and so the time until an
+    unanswered connection fails with ``-ETIMEDOUT``, grow with the RTO of the connection.
+  * TCP uses the SACK blocks of the peer when it retransmits (:rfc:`6675`): after a loss it
+    resends only the data the peer reports missing, and repairs several losses in one window
+    without waiting for the retransmission timer. :kconfig:option:`CONFIG_NET_TCP_SACK` now
+    enables two sides, both on by default: :kconfig:option:`CONFIG_NET_TCP_SACK_RECV` reports
+    received data out of order, and :kconfig:option:`CONFIG_NET_TCP_SACK_SEND` does the loss
+    recovery. Without the receive queue (:kconfig:option:`CONFIG_NET_TCP_RECV_QUEUE_TIMEOUT`
+    set to 0), SACK permitted is now offered for the sending side.
+
+  * Wi-Fi
+
+    * Added external PMKSA cache import and export support, controlled by
+      :kconfig:option:`CONFIG_WIFI_MGMT_PMKSA_IMPORT` and
+      :kconfig:option:`CONFIG_WIFI_MGMT_PMKSA_EXPORT`. New requests query and selectively flush
+      the cache, and new events report added and removed entries. The hostap backend
+      implements import, export, and selective flush. (:github:`115470`)
 
 * PTP Clock
 
@@ -158,11 +247,23 @@ Libraries / Subsystems
   * :ref:`MQTT 5.0 <mqtt_socket_interface>` support in the MQTT client
     (:kconfig:option:`CONFIG_MQTT_VERSION_5_0`) is no longer experimental.
 
+* USB Type-C
+
+  * Dual-role ports can prefer the Sink role through the Try.SNK and TryWait.SRC states
+    (:kconfig:option:`CONFIG_USBC_CSM_DRP_TRY_SNK`).
+
 * Utilities
 
   * :c:func:`utf8_is_valid` checks a given number of bytes for well-formed UTF-8
     as defined in :rfc:`3629`; overlong sequences, UTF-16 surrogates and code
     points above U+10FFFF are refused.
+
+* Video
+
+  * Controls can be buttons (:c:enumerator:`VIDEO_CTRL_TYPE_BUTTON`): command-like controls that
+    hold no value, such as a reset or a one-shot capture trigger, for which the driver is called on
+    each write. :c:macro:`VIDEO_CTRL_FLAG_EXECUTE_ON_WRITE` makes a control with a value, such as
+    a relative pan or zoom step, call the driver on each write even when the value does not change.
 
 * Shell
 
@@ -211,6 +312,29 @@ Other notable changes
 
   * :kconfig:option:`CONFIG_BT_PRIVACY` can now be enabled in Broadcaster- and Observer-only builds,
     without :kconfig:option:`CONFIG_BT_SMP`.
+
+* Hardware information
+
+  * NXP RW61x hwinfo reports PM4 wakeup resets as :c:macro:`RESET_LOW_POWER_WAKE`.
+
+* I2S
+
+  * New :c:macro:`I2S_FMT_DATA_FORMAT_PDM` data format for controllers that convert PCM samples
+    to a pulse density modulated stream. :dtcompatible:`espressif,esp32-i2s` supports it for
+    transmit on I2S0 of the SoCs with a PCM to PDM converter, except the ESP32.
+
+* Interrupt controllers
+
+  * GIC v3 LPI and ITS tables use bounded static storage, making their memory requirements
+    predictable at build time and allowing initialization without a system heap. See the
+    :ref:`migration guide <migration_4.6>` for capacity sizing and heap configuration changes.
+
+* Kernel
+
+  * Threads can be created pinned to CPU 0 by default instead of being allowed on all CPUs, with
+    :kconfig:option:`CONFIG_SCHED_CPU_MASK_DEFAULT_SINGLE_CPU`. A thread's mask can be widened with
+    :c:func:`k_thread_cpu_mask_enable` while it is not runnable (before it is started, or while
+    it is blocked or suspended).
 
 ..
   Any more descriptive subsystem or driver changes. Do you really want to write

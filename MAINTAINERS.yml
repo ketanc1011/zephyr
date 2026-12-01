@@ -248,6 +248,7 @@ ADI Platforms:
     - dts/vendor/adi/
     - include/zephyr/drivers/misc/tmc6460/
     - samples/drivers/misc/tmc6460/
+    - samples/shields/adi_lsmspg/
     - soc/adi/
   files-regex:
     - ^drivers/(adc|dac|gpio|mfd|regulator)/.*adp?\d+
@@ -406,6 +407,10 @@ Alif Semiconductor Platforms:
     - sudhir-alifsemi
     - AnttiKauppila-AlifSemi
     - VeijoPesonen
+    - danieldegrasse
+    - ehay64
+    - petejohanson-adi
+    - MaureenHelm
   files:
     - boards/alif/
     - drivers/*/*alif*
@@ -425,9 +430,12 @@ Allwinner Platforms:
   maintainers:
     - khaidox
   files:
+    - boards/luckfox/luckfox_lume/
     - boards/xunlong/opi_zero2w/
     - dts/arm/allwinner/
     - dts/arm64/allwinner/
+    - dts/riscv/allwinner/
+    - dts/vendor/allwinner/
     - soc/allwinner/
   labels:
     - "platform: Allwinner"
@@ -960,6 +968,7 @@ Bouffalolab Platforms:
     - boards/**/*bflb*
     - boards/**/*bflb*/
     - boards/aithinker/ai_*/
+    - boards/aithinker/aipi_*/
     - boards/doiting/
     - boards/others/bl704l_dvk/
     - boards/thirdreality/
@@ -1512,6 +1521,7 @@ Division by Reciprocal:
     - doc/kernel/div64.rst
     - include/zephyr/sys/div64.h
     - lib/os/div64.c
+    - lib/os/time_units.c
     - tests/lib/div64/
     - tests/unit/time_units/reciprocal.c
   tests:
@@ -1760,8 +1770,6 @@ Documentation Infrastructure:
 "Drivers: Clock control":
   status: maintained
   maintainers:
-    - nordic-krch
-  collaborators:
     - danieldegrasse
   files:
     - drivers/clock_control/
@@ -1863,7 +1871,8 @@ Documentation Infrastructure:
     - dts/bindings/crypto/
     - include/zephyr/crypto/
     - samples/drivers/crypto/
-    - tests/crypto/
+    - tests/crypto/crypto_aes/
+    - tests/crypto/crypto_hash/
     - doc/services/crypto/
     - tests/drivers/build_all/crypto/
   labels:
@@ -2721,6 +2730,7 @@ Documentation Infrastructure:
     - yangbolu1991
   files:
     - drivers/ptp_clock/
+    - dts/bindings/ptp_clock/
     - include/zephyr/drivers/ptp_clock.h
     - tests/drivers/ptp_clock/
   labels:
@@ -4271,7 +4281,7 @@ Microchip PIC32 Platforms:
   collaborators:
     - fabin-mchp
     - Farsin-Nasar-Microchip
-    - mchp-asif
+    - muhammed-azf
     - sunil-abraham
     - AzharMCHP
     - nandojve
@@ -4322,7 +4332,7 @@ Microchip SAM MCU Platforms:
     - ArunMCHP
     - fabin-mchp
     - Farsin-Nasar-Microchip
-    - mchp-asif
+    - muhammed-azf
     - sunil-abraham
     - stephanosio
   files:
@@ -6016,20 +6026,39 @@ ST Sensors:
   tests:
     - drivers.sensor
 
-STM32 Platforms:
+STM32 Platforms (Boards & Samples):
   status: maintained
   maintainers:
     - erwango
   collaborators:
-    - FRASTM
+    - djiatsaf-st
+    - etienne-lms
+  files:
+    - boards/st/
+    - samples/boards/st/
+  files-exclude:
+    - boards/st/*wb*/
+    - boards/st/stm32mp*/
+  labels:
+    - "platform: STM32"
+  description: >-
+    ST MCU development boards and samples.
+  tests:
+    - sample.boards.stm32
+
+STM32 Platforms (Drivers & Bindings):
+  status: maintained
+  maintainers:
+    - erwango
+    - mathieuchopstm
+  collaborators:
     - gautierg-st
     - GeorgeCGV
-    - mathieuchopstm
     - djiatsaf-st
     - etienne-lms
     - juickar
+    - rgallaispou
   files:
-    - boards/st/
     - drivers/*/*stm32*.c
     - drivers/*/*stm32*.h
     - drivers/*/*/*stm32*
@@ -6037,10 +6066,7 @@ STM32 Platforms:
     - dts/arm/st/
     - dts/bindings/*/*stm32*
     - soc/st/stm32/
-    - samples/boards/st/
   files-exclude:
-    - boards/st/*wb*/
-    - boards/st/stm32mp*/
     - drivers/bluetooth/hci/*stm32*.c
     - drivers/clock_control/clock_stm32_ll_mp*.c
     - drivers/ieee802154/*stm32*.c
@@ -6049,7 +6075,7 @@ STM32 Platforms:
   labels:
     - "platform: STM32"
   description: >-
-    STM32 SOCs, dts files and related drivers. ST MCU development boards.
+    STM32 SOCs, dts files and related drivers.
   tests:
     - sample.boards.stm32
 
@@ -6078,8 +6104,8 @@ STM32 Platforms (Wireless):
   status: maintained
   maintainers:
     - erwango
-  collaborators:
     - asm5878
+  collaborators:
     - HoZHel
     - mathieuchopstm
     - vtardy-st
@@ -6452,6 +6478,15 @@ Sysbuild:
   tests:
     - sample.sysbuild
 
+T3 Gemstone Platforms:
+  status: maintained
+  maintainers:
+    - alitalhq
+  files:
+    - boards/t3gemstone/
+  labels:
+    - "platform: T3 Gemstone"
+
 TDK Sensors:
   status: maintained
   maintainers:
@@ -6488,7 +6523,6 @@ TI K3 Platforms:
     - glneo
   collaborators:
     - gramsay0
-    - dnltz
     - vaishnavachath
     - natto1784
     - Kronosblaster
@@ -6536,6 +6570,15 @@ TI MSPM Platforms:
     - modules/Kconfig.mspm0
   labels:
     - "platform: TI MSPM"
+
+TI Sensors:
+  status: maintained
+  maintainers:
+    - glneo
+  files:
+    - drivers/sensor/ti/
+  tests:
+    - drivers.sensor
 
 TI SimpleLink Platforms:
   status: maintained
@@ -6852,10 +6895,10 @@ USB:
 USB-C:
   status: maintained
   maintainers:
-    - sambhurst
     - keith-zephyr
   collaborators:
     - ncadieux
+    - alevkoy
   files:
     - drivers/usb_c/
     - dts/bindings/usb-c/
@@ -7179,6 +7222,8 @@ West:
     - modules/cmsis-nn/
   labels:
     - "area: CMSIS-NN"
+  tests:
+    - libraries.cmsis_nn
 
 "West project: cmsis_6":
   status: maintained
@@ -7547,7 +7592,6 @@ West:
   maintainers:
     - erwango
   collaborators:
-    - FRASTM
     - gautierg-st
     - etienne-lms
     - mathieuchopstm
@@ -7556,6 +7600,7 @@ West:
     - asm5878
     - HoZHel
     - vtardy-st
+    - rgallaispou
   files:
     - modules/Kconfig.stm32
   labels:
@@ -7734,6 +7779,7 @@ West:
     - tomi-font
   collaborators:
     - ithinuel
+    - tpambor
   files:
     - modules/mbedtls/
     - tests/crypto/psa/
@@ -7774,16 +7820,6 @@ West:
     - modules/Kconfig.syst
   labels:
     - "area: Tracing"
-
-"West project: mldsa-native":
-  status: maintained
-  maintainers:
-    - ceolin
-    - valeriosetti
-    - tomi-font
-  files: []
-  labels:
-    - "area: TF-PSA-Crypto"
 
 "West project: nanopb":
   status: maintained
@@ -7938,6 +7974,8 @@ West:
     - ceolin
     - valeriosetti
     - tomi-font
+  collaborators:
+    - tpambor
   files: []
   labels:
     - "area: TF-PSA-Crypto"
